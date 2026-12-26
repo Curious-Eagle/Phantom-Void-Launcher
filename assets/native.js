@@ -9,7 +9,7 @@ function insertSpeech(text){
  if(!r||mode!==r.mode||draft||r.value!==field.value||!text)return;
  field.focus();
  const space=r.start&&!/\s/.test(r.value[r.start-1])?' ':'';
- field.setRangeText((space+text.trim()).slice(0,120-r.value.length+r.end-r.start),r.start,r.end,'end');
+ field.setRangeText((space+text.trim()).slice(0,field.maxLength-r.value.length+r.end-r.start),r.start,r.end,'end');
  field.oninput()
 }
 function charging(status){
@@ -17,6 +17,7 @@ function charging(status){
  if(now!==plugged){
   plugged=now;clearTimeout(chargeTimer);
   $('charge').hidden=true;
+  if(now)celebrate();
   if(now&&get('mode')!=='Low Power'&&!get('noCharge')){
    $('charge').querySelector('strong').textContent='⚡ POWER · '+status.split(' ')[0];
    $('charge').hidden=false;chargeTimer=setTimeout(()=>$('charge').hidden=true,3100)
@@ -109,6 +110,7 @@ function hostVisibility(ids){
  for(const t of entries())if(t.host)$(t.id).classList.toggle('pendingHost',ids.includes(t.host))
 }
 function syncWidgets(){
+ if(quiet){Phone.showWidgets("[]");return}
  const rows=[];
  if(!draft)for(const t of entries())if(t.host){
   const r=$(t.id).getBoundingClientRect();

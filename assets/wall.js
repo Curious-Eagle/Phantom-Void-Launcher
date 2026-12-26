@@ -47,6 +47,7 @@ function sizeText(el){
  const ratio=(t?.font||look.text)/100;
  const px=Math.max(6,Math.min(innerHeight*.032,w/cols,h/rows,innerWidth*.016)*ratio);
  paintTile(el,t);
+ if(el.id==='calendar')el.style.setProperty('--dateMax',Math.max(5,(h-3.35*px)/7)+'px');
  el.style.fontSize=px+'px';
  el.style.setProperty('--unit',px+'px');
 }
@@ -229,3 +230,4 @@ function contains(t,p){return p.x>=t.x&&p.y>=t.y&&p.x<t.x+t.w&&p.y<t.y+t.h}
 $('layout').onclick=layoutMenu;
 new ResizeObserver(resizeWall).observe($('wall'));
 drawWall();keepWidgets();
+

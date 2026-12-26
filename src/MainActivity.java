@@ -21,12 +21,13 @@ import org.json.*;
 public class MainActivity extends Activity {
     WebView web;
     WidgetBoard widgets;
+    Tools tools;
     String speechText;
     void deliverPending(){
         if(!ready||!active)return;
         if(indexChanged){indexChanged=false;js("refreshIndex()");}
         if(photoChanged){photoChanged=false;js("loadScene()");}
-        widgets.deliver();
+        widgets.deliver();tools.start();
         if(speechText!=null){
             js("insertSpeech("+JSONObject.quote(speechText)+")");speechText=null;
         }
@@ -143,6 +144,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){return true;}
             public void onPageFinished(WebView v,String url){ready=true;js("resumeHome()");deliverPending();}
         });
+        tools=new Tools(this);web.addJavascriptInterface(tools,"Device");
         startIndex();
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -164,7 +166,7 @@ public class MainActivity extends Activity {
         web.onPause();super.onPause();
     }
     protected void onDestroy(){
-        ready=false;
+        ready=false;tools.close();
         if(watchingPackages)getSystemService(LauncherApps.class).unregisterCallback(packages);
         main.removeCallbacks(scan);main.removeCallbacks(hideBars);worker.shutdownNow();
         web.destroy();super.onDestroy();
@@ -369,6 +371,7 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent intent){
         super.onActivityResult(request,result,intent);
+        if(request==85){tools.picked(result,intent);return;}
         if(request==WidgetBoard.BIND||request==WidgetBoard.CONFIG){widgets.activityResult(request,result);return;}
         if(request==73){
             if(result==RESULT_OK&&intent!=null){
@@ -392,6 +395,12 @@ public class MainActivity extends Activity {
         },"PhantomPhoto").start();
     }
     class Bridge {
+        @JavascriptInterface public void googleSearch(String query){
+            if(query==null||query.trim().isEmpty())return;
+            Uri url=new Uri.Builder().scheme("https").authority("www.google.com")
+                .appendPath("search").appendQueryParameter("q",query.trim()).build();
+            open(new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE));
+        }
         @JavascriptInterface public void appInfo(String id){
             ComponentName c=apps.get(id);
             if(c!=null)open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+c.getPackageName())));
@@ -484,7 +493,8 @@ public class MainActivity extends Activity {
             }catch(Exception e){return "Calendar unavailable";}
         }
         @JavascriptInterface public void weather(String city){
-            if(fetching || city.isEmpty())return;
+            if(city.isEmpty())return;
+            if(fetching){set("weatherError","1");js("forecast(true)");return;}
             fetching=true;
             new Thread(()->{
                 try{
@@ -492,8 +502,8 @@ public class MainActivity extends Activity {
                     JSONObject result=read("https://api.open-meteo.com/v1/forecast?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1");
                     result.put("place",place.getString("name")+", "+place.optString("country_code")).put("stamp",System.currentTimeMillis()).put("city",city);
                     if(city.equals(get("city")))set("forecast",result.toString());
-                    js("forecast(false)");
-                } catch(Exception e){js("forecast(true)");}
+                    if(city.equals(get("city"))){set("weatherError","");js("forecast(false)");}
+                } catch(Exception e){if(city.equals(get("city"))){set("weatherError","1");js("forecast(true)");}}
                 finally{fetching=false;}
             },"Weather").start();
         }

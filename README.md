@@ -2,13 +2,33 @@
 
 Android 8.0+ launcher. Use a current Android System WebView. The activity requests landscape in either direction. Some large-screen Android configurations can override this.
 
+## Version 1.8 quick start
+
+Install Phantom-Void-1.8.apk over 1.7 to keep local data. Both versions use the same signing certificate. Avoid uninstalling first.
+
+- Tap HUB for Today, Focus, Analytics and the tracker catalog. Use Edit to change the widgets on each page.
+- In HUB > Focus > + Manual entry, enter minutes, a category and a date. Tap a session to correct it. Old daily totals appear as Legacy total. Use the timer for automatic logging, or save elapsed time when ending early. Tap the duration to change minutes or set Pomodoro rounds and breaks. Start each break and the next round when ready.
+- Try `focus 45 coding`, `log 30 reading`, `task finish portfolio`, `water 2`, `expense 150 coffee`, `today` or `report`. Use `quiet` for a distraction-free timer, `schedule` to switch three pages by hour, and `workspace` for Termux shortcuts and command snippets.
+- Screen time estimates require optional Usage Access. Timer notifications are optional. Android may delay alerts in the background. Restart timers after a phone reboot.
+- Type `backup` to export or preview a restore. Choose an encrypted backup and keep its password of at least 10 characters safe. Plain JSON and CSV files are readable by anyone with file access. The backup limit is 8 MB. Review before replacing local data. Reconnect Android widgets and permissions on a new phone. Clipboard snippets are stored locally without separate encryption.
+
 ## Install and try
 
 Copy Phantom-Void.apk to the phone, open it from Files, and install. If prompted, allow installation from that app for this install and turn the permission off afterward. Open Phantom Void. Android will ask once to choose your Home app if Phantom Void is not already the default. Select Phantom Void or dismiss to try it first. Check the keyboard, app drawer and orientation on your phone.
 
 Tap the Phantom Void title → Home app settings to change your selection. To switch back, open Android Settings → Apps → Default apps → Home app and select your previous launcher. Switch back before uninstalling.
 
-## Dashboards in 1.3
+## Appearance and alignment
+
+Tap the title → Appearance & pet, or type theme. Text scale ranges from 80% to 130%. Choose Green, Ice, Amber, Lilac, Rose or White. Pip walks in the header, reacts to taps and rests in Low Power. Switch Pip off in the same menu.
+
+In Edit, tap a widget → Text, color & style for overrides. For Android widgets, Terminal tints the rendered view, Invert suits light backgrounds and Original keeps provider colors. The app supplies its internal layout and text sizes. Host title size is adjustable. Save to apply. Some third-party images can lose contrast when tinted.
+
+Snap aligns nearby edges and keeps adjacent sides together. Turn it off to leave a gap for another widget. Align rows distributes the page evenly. Cancel discards layout edits.
+
+The app index loads from a local cache and refreshes in a worker after package changes. Repeated Home returns reuse the existing dashboard. The dark starting window and rotation handling reduce visible transitions.
+
+## Dashboards
 
 Home keeps the previous four widgets. Work starts with tasks, a focus timer, weekly review, daily priority and quick notes. Life starts with reading, habits, water, countdown, goal and streak. Select a tab to switch. The last selected page reopens.
 
@@ -20,16 +40,16 @@ Tap the microphone beside the prompt to dictate into the current field using And
 
 Tap the ASCII graphic for the space designs. The short charging effect plays while the launcher is visible and is disabled by Low Power or the setting under the title.
 
-Tap a tracker to update it with the split keyboard. Press Enter at each step. Reading supports multiple titles. Select a book to make it active. Its starting page is excluded from the daily reading total. The weekly review shows completed focus minutes, pages and tasks across seven local dates. The bars represent focus sessions. Low Power updates the visible countdown once per minute. There is no background alarm.
+Tap a tracker to update it with the split keyboard. Press Enter at each step. Reading supports multiple titles. Select a book to make it active. Its starting page is excluded from the daily reading total. The weekly review shows completed focus minutes, pages and tasks across seven local dates. The bars represent focus time. Running countdowns and stopwatches use second-level updates while visible.
 
 Widgets share the same tracker data across pages. Removing a block keeps the data. Tracker entries are stored in the app’s private preferences and are excluded from launcher command history. Uninstalling or clearing the app erases them.
 
 ## Controls
 
-- Widgets lets you assign or swap four panels. Tap World Clock to replace individual cities. Tap the ASCII image for seven templates.
+- Edit lets you place and resize widgets. Tap World Clock to replace individual cities. Tap the ASCII image for space and terminal templates.
 - Controls includes media volume and launcher brightness. Auto follows Android brightness. The torch requests camera permission. Internet, Wi-Fi, Bluetooth and mobile network shortcuts open Android panels or settings.
-- Alerts shows the system status bar for eight seconds. Swipe down to read notifications. Phantom Void has no notification listener in v1.2.
-- The visual focus timer follows elapsed wall time on return. It does not sound a background alarm.
+- Alerts shows the system status bar for eight seconds. Swipe down to read notifications. Phantom Void has no notification listener.
+- The countdown uses wall time. Optional completion alerts are subject to Android notification and power settings.
 
 ## Controls
 
@@ -44,7 +64,7 @@ Widgets share the same tracker data across pages. Removing a block keeps the dat
 
 The Java activity hosts the packaged HTML/CSS/JS interface. Run build.ps1 in PowerShell 7 with JDK 17 under work/compiler/<jdk folder>, Android 35 android.jar and build tools aapt2.exe, zipalign.exe, libwinpthread-1.dll, d8.jar and apksigner.jar in work. Preserve private/ securely for updates. Never distribute it. The script generates a new signing identity if missing.
 
-UI smoke tests in work/test15.cjs use simulated native data and Playwright with Edge. Real Android install, default Home behavior, device permissions, battery consumption and OEM compatibility require phone testing.
+UI smoke tests in work/test18.cjs and work/product18.cjs use simulated native data and Playwright with Edge. Real Android install, default Home behavior, device permissions, battery consumption and OEM compatibility require phone testing.
 
 ## Version 1.4
 
@@ -55,3 +75,9 @@ UI smoke tests in work/test15.cjs use simulated native data and Playwright with 
 - Add the stopwatch, flashcards, journal, seven-day focus goal and Linux terminal widgets from Edit. The linux command launches Termux if installed separately. No Linux distribution or persistent service ships in the APK.
 - App requests use LauncherApps with a package launch fallback. The terminal records a request rather than claiming another app started.
 
+
+## Google Search in 1.7
+
+Tap the magnifier beside the prompt before or after typing, or enter g followed by a query. Results open in the Android app handling Google search links. The launcher does not store these queries in its command history. Google and your browser may keep their own history.
+
+Under the launcher title, Google for unmatched text optionally sends unmatched main prompt submissions to Google. This starts off. App drawer filtering, explicit open commands, and tracker input remain local. Voice dictation still uses your Android speech provider.

@@ -3,11 +3,11 @@ $PSNativeCommandUseErrorActionPreference=$true
 Set-Location -LiteralPath $PSScriptRoot
 $jdk=(Get-ChildItem work/compiler -Directory | Select-Object -First 1).FullName
 $env:PATH="$jdk\bin;$env:PATH"
-New-Item -ItemType Directory -Force work/classes15,work/dex,private | Out-Null
+New-Item -ItemType Directory -Force work/classes18,work/dex,work/gen,private | Out-Null
 work/aapt2.exe compile --dir res -o work/res.zip
-work/aapt2.exe link -I work/android.jar --manifest AndroidManifest.xml -A assets -o work/base.apk work/res.zip
-javac.exe -encoding UTF-8 --release 8 -classpath work/android.jar -d work/classes15 src/MainActivity.java src/WidgetBoard.java
-jar.exe cf work/code.jar -C work/classes15 .
+work/aapt2.exe link --java work/gen -I work/android.jar --manifest AndroidManifest.xml -A assets -o work/base.apk work/res.zip
+javac.exe -encoding UTF-8 --release 8 -classpath work/android.jar -d work/classes18 src/MainActivity.java src/WidgetBoard.java src/Tools.java src/FocusAlarm.java src/Vault.java work/gen/com/nexus/terminal/R.java
+jar.exe cf work/code.jar -C work/classes18 .
 java.exe -cp work/d8.jar com.android.tools.r8.D8 --lib work/android.jar --min-api 26 --output work/dex work/code.jar
 jar.exe uf work/base.apk -C work/dex classes.dex
 work/zipalign.exe -f 4 work/base.apk work/aligned.apk

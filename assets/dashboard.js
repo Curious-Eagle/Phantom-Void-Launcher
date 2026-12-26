@@ -103,23 +103,13 @@ $('net').onclick=()=>trigger('internet');$('controls').onclick=controls;
 $('alerts').onclick=$('summary').onclick=()=>notifications();
 function notifications(){trigger('shade')}
 let focusMinutes=Number(get('focusMinutes')||25),until=Number(get('until')),seconds=Number(get('seconds')||focusMinutes*60);
-function timerState(){
- save('until',until);save('seconds',seconds);updateWidgets(new Date())
-}
-$('startFocus').onclick=()=>{
- trackTime(new Date());
- if(until>Date.now()){seconds=Math.ceil((until-Date.now())/1000);until=0}
- else{if(until||!seconds)seconds=focusMinutes*60;until=Date.now()+1000*seconds}
- timerState()
-};
-$('resetFocus').onclick=()=>{trackTime(new Date());until=0;seconds=focusMinutes*60;timerState()};
 $('alarm').onclick=()=>Phone.launch('alarm');
 function updateWidgets(d){
- trackTime(d);refreshWatch();
+ trackTime(d);refreshWatch();suiteTick(d);
  if(slots.includes('focusTile')){
  const s=until?Math.max(0,Math.ceil((until-Date.now())/1000)):seconds;
- $('remaining').textContent=s?pad(Math.floor(s/60))+':'+pad(s%60):'Done';
- $('startFocus').textContent=!s?'Restart':until?'Pause':'Start';
+ $('remaining').textContent=s?clockLabel(s):'Done';
+ $('startFocus').textContent=!s?'Restart':until?'Pause':chrono.rest?'Break':'Start';
  }
  if(slots.includes('dayTile')){
  const minutes=d.getHours()*60+d.getMinutes(),pct=minutes/14.4;

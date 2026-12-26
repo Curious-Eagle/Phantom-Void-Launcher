@@ -2,7 +2,7 @@
 const quickTools={
  'Tasks':()=>checkList('tasks'),'Books':library,'Notes':notesList,'Quick controls':controls,'Focus duration':durationMenu,'Linux':linux,
  'Habits':habits,'Journal':journal,'Stopwatch':watchMenu,'Study cards':cardMenu,'Weekly review':review,'Calendar':calendarSetup,
- 'Keyboard image':imageMenu,'Weather':weatherSetup,'All apps':()=>search(),'Clock cities':cityMenu,'Widgets':()=>layoutMenu(),'Settings':settings
+ 'Keyboard image':imageMenu,'Weather':weatherSetup,'All apps':()=>search(),'Clock cities':cityMenu,'Widgets':()=>layoutMenu(),'Settings':settings,'Hub':()=>hub(),'Today':()=>todayPanel(),'Analytics':()=>analytics(),'Focus mode':()=>quietMode(),'Backup':()=>backupMenu(),'Projects':()=>planMenu('projects'),'Expense':()=>expensesMenu()
 };
 if(!get('quick14')){
  Object.keys(quickTools).forEach((label,i)=>{if(!get('f'+(i+6)))save('f'+(i+6),'@'+label)});
@@ -35,20 +35,6 @@ function renderQuick(){
 }
 function rotateQuick(n){bank=(bank+4+n)%4;save('bank',bank);renderQuick()}
 $('quickNext').onclick=()=>rotateQuick(1);$('quickPrev').onclick=()=>rotateQuick(-1);$('quickEdit').onclick=edit;
-function durationMenu(){
- panel('duration','FOCUS DURATION');
- note('Current duration · '+focusMinutes+' min. Changing it resets the timer.');
- const set=n=>{
-  const apply=()=>{trackTime(new Date());focusMinutes=n;save('focusMinutes',n);until=0;seconds=n*60;timerState();resetHome()};
-  if(until>Date.now()||(!until&&seconds!==focusMinutes*60)){
-   panel('duration','RESET SESSION?');note('Discard this unfinished session and set '+n+' min?');
-   action('Reset to '+n+' min',apply);action('Keep session',resetHome)
-  }else apply()
- };
- choiceRow([5,15,25,45,60].map(n=>[n+'m',()=>set(n),focusMinutes===n]));
- action('Custom · 1–720 minutes',()=>numberInput('FOCUS MINUTES',1,720,set,focusMinutes))
-}
-$('remaining').onclick=durationMenu;
 function imageMenu(){
  panel('image','KEYBOARD IMAGE');
  note('Choose a photo. Phantom Void crops it to the center and keeps a green copy on this phone. Your original stays unchanged.');
@@ -92,44 +78,31 @@ function watchMenu(){
  trackPanel('Stopwatch');
  const t=document.createElement('strong');t.id='watchTime';$('items').appendChild(t);refreshWatch();
  action(data.watchAt?'Pause':'Start',()=>{
-  data.watchMs=elapsed();data.watchAt=data.watchAt?0:Date.now();commit(watchMenu)
+  data.watchMs=elapsed();data.watchAt=data.watchAt?0:Date.now();commit(watchMenu);tick()
  });
+ action('Save lap',()=>{if(elapsed()>0){(data.laps??=[]).push(Math.floor(elapsed()/1000));commit(watchMenu)}});
+ action('Log elapsed as focus',()=>{
+  if(elapsed()<1000){note('Start the stopwatch first.');return}
+  data.watchMs=elapsed();data.watchAt=0;storeTrack();
+  ask('LOG STOPWATCH','This resets the stopwatch after logging.',v=>{logFocus(Math.floor(data.watchMs/1000),v,'Stopwatch');data.watchMs=0;commit(focusLog)},chrono.category)
+ });
+ (data.laps||[]).forEach((s,i)=>note('Lap '+(i+1)+' · '+durationLabel(s)));
+ if(data.laps?.length)action('Clear laps',()=>{data.laps=[];commit(watchMenu)});
  action('Reset',()=>{data.watchMs=data.watchAt=0;commit(watchMenu)})
-}
-function journal(){
- trackPanel('Daily journal');
- action(daily().journal?'Edit today’s entry':'+ Today’s entry',()=>ask('DAILY JOURNAL','One line about today. Up to 120 characters.',v=>{daily().journal=v;commit(journal)},daily().journal||''));
- for(const key of Object.keys(data.daily).sort().reverse()){
-  if(data.daily[key].journal){
-   note(key+'\n'+data.daily[key].journal);
-   action('Delete '+key,()=>confirmRemove('Entry for '+key,()=>{delete data.daily[key].journal;commit(journal)},journal))
-  }
- }
-}
-function cardMenu(){
- trackPanel('Study cards');
- const cards=data.cards||(data.cards=[]);
- if(cards.length){
-  const card=cards[0];note(card.q);
-  const show=action('Reveal answer',()=>{show.textContent=card.a;show.className='answer'});
-  action('Next card',()=>{cards.push(cards.shift());commit(cardMenu)})
- }
- action('+ New card',()=>ask('QUESTION','Enter the front of the card.',q=>ask('ANSWER','Enter the answer.',a=>{cards.unshift({q,a});commit(cardMenu)})));
- if(cards.length)action('Remove this card',()=>confirmRemove(cards[0].q,()=>{cards.shift();commit(cardMenu)},cardMenu))
 }
 function focusGoal(){
  trackPanel('Weekly focus goal');
  note('Last seven days · '+week().reduce((n,r)=>n+minutesOf(r),0)+' / '+(data.focusTarget||150)+' minutes');
  action('Set target in minutes',()=>numberInput('FOCUS TARGET',1,10080,v=>{data.focusTarget=v;commit(focusGoal)},data.focusTarget||150));
- action('Review sessions',review)
+ action('Review sessions',focusLog)
 }
-const extraMenus={journal,stopwatch:watchMenu,cards:cardMenu,targetTime:focusGoal,linuxTile:linux};
+const extraMenus={journal,stopwatch:watchMenu,cards:cardMenu,targetTime:focusGoal,linuxTile:terminalWorkspace};
 function renderExtras(){
  const n=week().reduce((v,r)=>v+minutesOf(r),0),goal=data.focusTarget||150;
  tracker('targetTime',n+' / '+goal+' min','Last seven days',fraction(n,goal));
  tracker('journal',daily().journal||'+ Write entry','Today');
  tracker('stopwatch',refreshWatch(),data.watchAt?'Running':'Tap for controls');
- tracker('cards',data.cards?.[0]?.q||'+ New card',units(data.cards?.length||0,'card'));
+ tracker('cards',data.cards?.[0]?.q||'+ New card',(data.cards||[]).filter(c=>!c.due||c.due<=dateKey()).length+' due');
  tracker('linuxTile','>_ Termux',termuxApp()?'Launch terminal':'Setup guide')
 }
 

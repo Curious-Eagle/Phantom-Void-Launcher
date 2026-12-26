@@ -1,6 +1,6 @@
 'use strict';
 const palette={
- Green:['#42f994',0],Ice:['#54defd',48],Amber:['#ffc75c',-107],
+ CRT:['#ffb337',-123],Arctic:['#6acfff',62],Cyber:['#eb80ff',143],Mono:['#f5f5f5',0],Green:['#42f994',0],Ice:['#54defd',48],Amber:['#ffc75c',-107],
  Lilac:['#c0a1ff',113],Rose:['#ff88b5',-176],White:['#e4efed',0]
 };
 const look=Object.assign({color:'Green',text:100,skin:1,pet:true},JSON.parse(get('appearance')||'{}'));
@@ -9,7 +9,7 @@ function tintVars(el,name){
  const [color,angle]=palette[name];
  const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
  const mix=(k,white=0)=>'rgb('+rgb.map(x=>Math.round(x*k+white)).join(',')+')';
- for(const [key,v] of Object.entries({fg:color,line:mix(.55),soft:mix(.65,84),shade:mix(.14),dim:mix(.29),bg:mix(.022,2),artTint:name==='White'?'grayscale(1)':'hue-rotate('+angle+'deg)'}))
+ for(const [key,v] of Object.entries({fg:color,line:mix(.55),soft:mix(.65,84),shade:mix(.14),dim:mix(.29),bg:mix(.022,2),artTint:['White','Mono'].includes(name)?'grayscale(1)':'hue-rotate('+angle+'deg)'}))
   el.style.setProperty('--'+key,v)
 }
 function paintTile(el,t){
@@ -17,6 +17,7 @@ function paintTile(el,t){
  if(el.dataset.palette!==name){el.dataset.palette=name;tintVars(el,name)}
 }
 function applyLook(){
+ document.body.classList.toggle('retro',look.color==='CRT');
  tintVars(document.documentElement,look.color);
  document.documentElement.style.setProperty('--scale',look.text/100);
  save('appearance',JSON.stringify(look));
@@ -44,7 +45,7 @@ function appearance(){
  panel('look','APPEARANCE');
  textScale(look.text,n=>{look.text=n;applyLook()});
  optionsColor(look.color,k=>{look.color=k;applyLook();appearance()});
- action('Pip · pixel cat  '+(look.pet?'On':'Off'),()=>{look.pet=!look.pet;applyLook();appearance()});
+ action(companion.name+' · '+companion.kind+'  '+(look.pet?'On':'Off'),petMenu);
  note('Android widget style');
  skinOptions(look.skin,i=>{look.skin=i;applyLook();drawWall();appearance()});
  action('Restore appearance defaults',()=>{Object.assign(look,{color:'Green',text:100,pet:true,skin:1});applyLook();drawWall();appearance()})
@@ -110,14 +111,16 @@ function cat(pose='rest'){
  }
  const stride=walk?(petStep%2?1:-1):0;
  box(5+stride,15,3,2);box(14-stride,15,3,2);
+ dressPet(box,pose,fg,bg);
  if(happy){box(4,4,2,1,'#ff88ab');box(3,3,4,1,'#ff88ab');box(3,2,1,1,'#ff88ab');box(6,2,1,1,'#ff88ab')}
  ctx.restore()
 }
 function stopPet(){clearTimeout(petTimer)}
 function petState(){
- stopPet();pet.hidden=!look.pet;
+ stopPet();pet.hidden=!look.pet;pet.setAttribute('aria-label','Pet '+companion.name);
  if(!look.pet||document.body.classList.contains('paused'))return;
- if(get('mode')==='Low Power'||matchMedia('(prefers-reduced-motion: reduce)').matches){cat('sleep');return}
+ const hour=new Date().getHours();
+ if((hour>=23||hour<6)&&until<=Date.now()||get('mode')==='Low Power'||matchMedia('(prefers-reduced-motion: reduce)').matches){cat('sleep');return}
  cat();petTimer=setTimeout(petIdle,3500)
 }
 function petIdle(){

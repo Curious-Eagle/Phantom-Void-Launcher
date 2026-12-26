@@ -17,19 +17,24 @@ function button(parent,text,fn){
 function action(t,f){return button('items',t,f)}
 function note(t){const p=document.createElement('p');p.textContent=t;$('items').appendChild(p)}
 function panel(name,title,prompt='phantom@void:~$'){
- mode=name;$('overlay').hidden=!name;$('title').textContent=title||'';$('items').textContent='';
+ $('google').hidden=!!name;field.placeholder='';
+ field.value='';field.type='text';$('mic').hidden=false;field.maxLength=120;mode=name;$('overlay').hidden=!name;$('title').textContent=title||'';$('items').textContent='';
  $('prompt').textContent=prompt;field.value='';field.focus();pos=historyList.length;
 }
-function resetHome(){if(draft)finishEdit(false);panel('');if(shift||ctrl||alt||fn){shift=ctrl=alt=fn=false;keys()}}
+function resetHome(){if(quiet){quiet=false;document.body.classList.remove('quiet');$('zen').hidden=true;fold(previousFold);syncWidgets()}if(draft)finishEdit(false);panel('');if(shift||ctrl||alt||fn){shift=ctrl=alt=fn=false;keys()}}
 function settings(){
  panel('prefs','PHANTOM // SETTINGS');
  action(Phone.home()?'✓ Phantom Void is your Home app':'Set Phantom Void as Home  ↗',()=>Phone.launch('home'));
  action('Home app settings  ↗',()=>Phone.launch('defaults'));
+ action('Google for unmatched text · '+(get('webFallback')?'On':'Off'),searchOptions);
+ action('Productivity hub',hub);
+ action('Backup, restore & CSV',backupMenu);
+ action('Focus mode & page schedule',scheduleMenu);
  action('Appearance & pet',appearance);
  action('Edit dashboard widgets',layoutMenu);
  action('Keyboard image',imageMenu);
  action('Charging animation · '+(get('noCharge')?'Off':'On'),()=>{save('noCharge',get('noCharge')?'':'1');settings()});
- action('Focus duration',durationMenu);
+ action('Focus studio',durationMenu);
  action('App launch logging · '+(get('silent')?'Off':'On'),()=>{save('silent',get('silent')?'':'1');settings()});
  action('World clock cities',cityMenu);
  action('ASCII art templates',artMenu);
@@ -44,7 +49,8 @@ function settings(){
 }
 function help(){
  panel('help','COMMAND GUIDE');
- note('Local launcher commands only. Type an app name or use open <name>.\nbook · tasks · widgets · art · clocks · controls · alerts · apps · time · clear · settings · home · monitor · weather · calendar · favorites · neofetch\n01–06 open favorites. 07–24 run extra shortcuts. Type focus, image or linux. Tap the terminal title for settings. Tap the landscape to fold the keyboard.\nTab completes a name. ↑ and ↓ recall commands. Fn selects symbols. Ctrl+A selects all, Ctrl+U clears, Ctrl+L clears logs and command history. Alt + 1–6 launches a favorite. Commands are saved on this phone.');
+ note('Tap the magnifier or type g followed by your query to search Google. Type an app name or use open <name>.\nbook · tasks · widgets · art · clocks · controls · alerts · apps · time · clear · settings · home · monitor · weather · calendar · favorites · neofetch\n01–06 open favorites. 07–24 run extra shortcuts. Type focus, image or linux. Tap the terminal title for settings. Tap the landscape to fold the keyboard.\nTab completes a name. ↑ and ↓ recall commands. Fn selects symbols. Ctrl+A selects all, Ctrl+U clears, Ctrl+L clears logs and command history. Alt + 1–6 launches a favorite. Commands are saved on this phone.');
+ action('Productivity commands',commandGuide);
  action('All apps',()=>search());
 }
 function fav(i){return apps.find(a=>a[0]===get('f'+i))}
@@ -97,43 +103,53 @@ function results(){
  if(slot>=0)action('− Clear slot',()=>choose(null));
 }
 field.oninput=()=>{if(mode==='apps')results();if(mode==='zones')zoneResults()};
+function searchOptions(){
+ panel('webOptions','GOOGLE SEARCH');
+ note('The magnifier and g followed by a query always search Google from the main prompt. With automatic search on, pressing Enter also sends unmatched text to Google. Commands, app searches, and tracker entries stay local.');
+ action(get('webFallback')?'Turn automatic search off':'Turn automatic search on',()=>{save('webFallback',get('webFallback')?'':'1');settings()})
+}
+function googleSearch(q){
+ const query=q.trim();
+ if(!query)return;
+ Phone.googleSearch(query);
+ resetHome()
+}
+$('google').onclick=()=>{
+ if(draft||mode&&mode!=='google')return;
+ if(field.value.trim())return googleSearch(field.value);
+ if(mode==='google')return resetHome();
+ mode='google';$('prompt').textContent='Google >';field.placeholder='Search Google';fold(false);field.focus()
+};
 function submit(){
  let v=field.value.trim(),cmd=v.toLowerCase();
- if(draft)return;
- if(mode==='entry')return submitEntry(v);
+ if(draft||quiet)return;
+ if(mode==='google')return v?googleSearch(v):resetHome();
+ if(mode==='entry'||mode==='secret')return submitEntry(v);
  if(mode==='apps'){const a=matches(v)[0];if(a)choose(a);return}
  if(mode==='zones'){const first=$('items').querySelector('button');if(first)first.click();return}
  if(mode==='city'){if(v.length>=2){save('city',v);save('forecast','');resetHome();weather(true)}return}
  if(!v)return resetHome();
- historyList.push(v);historyList=historyList.slice(-40);save('history',JSON.stringify(historyList));resetHome();
- if(/^(0?[1-9]|1[0-9]|2[0-4])$/.test(cmd))return shortcut(+cmd-1);
- switch(cmd){
- case 'help':return help();
- case 'settings':return settings();
- case 'theme':return appearance();
- case 'apps':return search();
- case 'time':return log(new Date().toLocaleString());
- case 'book':return library();
- case 'tasks':return checkList('tasks');
- case 'widgets':return layoutMenu();
- case 'art':return artMenu();
- case 'clocks':return cityMenu();
- case 'controls':return controls();
- case 'alerts':return notifications();
- case 'home':return Phone.launch('home');
- case 'calendar':return calendarSetup();
- case 'weather':return weatherSetup();
- case 'favorites':return edit();
- case 'monitor':return info(true);
- case 'neofetch':info();$('history').scrollTop=0;return;
- case 'clear':return eraseTerminal();
- case 'linux':return linux();
- case 'image':return imageMenu();
- case 'focus':return durationMenu();
- default:const q=v.replace(/^open +/i,''),found=matches(q);
- if(found.length===1||found[0]?.[1].toLowerCase()===q.toLowerCase())return launch(found[0]);
- search(q);
+ if(!mode){
+  const explicit=/^(?:g|google)\s+(.+)$/i.exec(v);
+  if(explicit)return googleSearch(explicit[1]);
  }
+ if(suiteCommand(v))return;
+ const commands={
+  help,settings,theme:appearance,apps:()=>search(),time:()=>log(new Date().toLocaleString()),
+  book:library,tasks:()=>checkList('tasks'),widgets:layoutMenu,art:artMenu,clocks:cityMenu,
+  controls,alerts:notifications,home:()=>Phone.launch('home'),calendar:calendarSetup,
+  weather:weatherSetup,favorites:edit,monitor:()=>info(true),
+  neofetch:()=>{info();$('history').scrollTop=0},clear:eraseTerminal,linux,image:imageMenu,focus:durationMenu
+ };
+ let run=Object.prototype.hasOwnProperty.call(commands,cmd)?commands[cmd]:null;
+ if(/^(0?[1-9]|1[0-9]|2[0-4])$/.test(cmd))run=()=>shortcut(+cmd-1);
+ if(!run){
+  const q=v.replace(/^open +/i,''),found=matches(q);
+  if(!mode&&!found.length&&!/^open(?:\s|$)/i.test(v)&&get('webFallback'))return googleSearch(v);
+  run=found.length===1||found[0]?.[1].toLowerCase()===q.toLowerCase()?()=>launch(found[0]):()=>search(q)
+ }
+ historyList=[...historyList,v].slice(-40);save('history',JSON.stringify(historyList));resetHome();
+ return run()
 }
 $('command').onsubmit=e=>{e.preventDefault();submit()};
 $('prefs').onclick=settings;$('close').onclick=resetHome;$('drawer').onclick=()=>search();
@@ -156,7 +172,7 @@ function info(report=false){
 let lastMinute='',lastCheck=0;
 function tick(){
  clearTimeout(timer);
- const d=new Date(),low=get('mode')==='Low Power',step=low?60000:1000;
+ const d=new Date(),low=get('mode')==='Low Power',step=low&&until<=Date.now()&&!data.watchAt?60000:1000;
  $('now').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'  '+stamp(d).slice(0,low?5:8);
  if(lastMinute!==stamp(d).slice(0,5)){
  lastMinute=stamp(d).slice(0,5);
@@ -193,7 +209,7 @@ function calendarSetup(a){
  action('Open calendar app',()=>Phone.launch('calendar'));
 }
 $('events').onclick=()=>calendarSetup();
-let tried=0;
+let tried=0,weatherFailed=!!get('weatherError');
 function weatherSetup(){
  panel('city','WEATHER','city >');
  note('Enter a city below and press Enter. Open-Meteo receives your city and its coordinates for the forecast. No GPS access. Low Power uses cached results.');
@@ -207,18 +223,19 @@ $('sky').onclick=weatherSetup;
 function weather(force=false){
  const data=JSON.parse(get('forecast')||'{}');
  if(get('city')&&(force||(get('mode')!=='Low Power'&&Date.now()-Math.max(tried,data.stamp||0)>3600000))){
- tried=Date.now();Phone.weather(get('city'))
+ weatherFailed=false;save('weatherError','');tried=Date.now();Phone.weather(get('city'))
  }
  forecast();
 }
-function forecast(failed=false){
+function forecast(failed){
+ if(failed!==undefined)weatherFailed=failed;
  const sky=$('sky'),w=JSON.parse(get('forecast')||'{}');
  if(!get('city')){sky.textContent='☼  + Set weather city\nOpen-Meteo · optional';return}
- if(!w.current||w.city!==get('city')){sky.textContent=failed?'Unavailable · tap to retry':'Waiting for weather…';return}
+ if(!w.current||w.city!==get('city')){sky.textContent=weatherFailed?'Unavailable · tap to retry':'Waiting for weather…';return}
  const c=w.current,d=w.daily,n=c.weather_code,r=Math.round;
  const desc=n===0?'Clear':n<3?'Partly cloudy':n===3?'Cloudy':n<50?'Fog':n<60?'Drizzle':n<70?'Rain':n<80?'Snow':n<85?'Showers':n<90?'Snow':'Thunderstorm';
  sky.innerHTML='<strong>☼ '+r(c.temperature_2m)+'°C</strong>  '+desc+'\nH '+r(d.temperature_2m_max[0])+'°  L '+r(d.temperature_2m_min[0])+'°  RH '+c.relative_humidity_2m+'%  '+r(c.wind_speed_10m)+' km/h';
- const small=document.createElement('small');small.textContent=w.place+' · '+Math.floor((Date.now()-w.stamp)/60000)+'m ago';sky.appendChild(small);
+ const small=document.createElement('small');small.textContent=(weatherFailed?'Offline · ':'')+w.place+' · '+Math.floor((Date.now()-w.stamp)/60000)+'m ago';sky.appendChild(small);
 }
 let lastIndex=null,afterResume,networkTimer;
 function refreshIndex(){
@@ -232,19 +249,19 @@ function scheduleInfo(){
  networkTimer=setTimeout(()=>{info();lastCheck=Date.now()},250)
 }
 function resumeHome(){
- document.body.classList.remove('paused');petState();
+ document.body.classList.remove('paused');petState();statsTime=0;lastStudioMinute='';if(mode==='usage')device.usage?.();
  if(boot){
   boot=false;refreshIndex();loadScene();tick();
-  log('Network: '+$('net').textContent);log('Ready · type help for commands');field.focus()
+  log('Network: '+$('net').textContent);log('Ready · hub / today / help');field.focus()
  }else tick();
  clearTimeout(afterResume);
  afterResume=setTimeout(()=>{
-  agenda();refreshTorch();
+  agenda();refreshTorch();forecast(!!get('weatherError'));
   if(mode==='prefs')settings();if(mode==='controls')controls();
   if(slots.includes('alarmTile'))$('alarm').textContent=Phone.nextAlarm()+' ↗'
  },160)
 }
-function pauseHome(){
+function pauseHome(){if(mode==='secret')resetHome();
  clearTimeout(timer);clearTimeout(afterResume);clearTimeout(networkTimer);
  document.body.classList.add('paused');stopPet()
 }
@@ -265,10 +282,10 @@ function keys(){
  })
 }
 function press(k){
- if(draft)return;
+ if(draft||mode==='secret'&&['Tab','↑','↓'].includes(k))return;
  field.focus();
  let a=field.selectionStart,b=field.selectionEnd,v=field.value;
- const replace=t=>{if(v.length-b+a+t.length<=120)field.setRangeText(t,a,b,'end')};
+ const replace=t=>{if(v.length-b+a+t.length<=field.maxLength)field.setRangeText(t,a,b,'end')};
  switch(k){
  case 'Esc':return resetHome();
  case 'Caps':caps=!caps;return keys();
